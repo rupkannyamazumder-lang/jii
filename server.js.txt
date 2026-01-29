@@ -1,0 +1,44 @@
+const express = require('express');
+const cors = require('cors'); // Essential for linking frontend to backend
+const app = express();
+
+app.use(cors());
+app.use(express.json());
+
+// Simulated Database (In-memory storage for the hackathon)
+let medoraStore = {
+    users: {}, // For Authentication & Private Profiles
+    healthLogs: [] // For Persistent Health Tracking
+};
+
+// 1. AUTHENTICATION & PROFILE SYNC
+app.post('/api/auth/profile', (req, res) => {
+    const { name, metrics } = req.body;
+    // Creates a private profile for the user in the database
+    medoraStore.users[name] = { metrics, lastLogin: new Date() };
+    res.json({ status: "Profile Secured & Synced" });
+});
+
+// 2. HEALTH & MOOD LOGGING (Mobile Sync Bridge)
+app.post('/api/sync-vitality', (req, res) => {
+    const { steps, mood, energy } = req.body;
+    
+    const entry = { date: new Date().toLocaleDateString(), steps, mood, energy };
+    medoraStore.healthLogs.push(entry);
+
+    // SAFETY NET LOGIC: Trigger breathing screen if mood is "Very Low"
+    const triggerSafety = (mood === "Very Low");
+    
+    res.json({ 
+        triggerSafety: triggerSafety,
+        message: triggerSafety ? "Activating Calm Mode." : "Data logged." 
+    });
+});
+
+// 3. RETRIEVE DATA (For Steps Graphs)
+app.get('/api/history', (req, res) => {
+    res.json(medoraStore.healthLogs);
+});
+
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Medora Backend Active on Port ${PORT}`));
